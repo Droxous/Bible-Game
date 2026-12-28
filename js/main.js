@@ -30,13 +30,14 @@ async function boot() {
 }
 let step2 = 0, last = 0, skip = 0, slow = 0, n = 0, sum = 0;
 const step = dt => { const I = readInput(dt); S.update(dt, I); S.camera(dt, I); };
+let alone = false;
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden || window.hold) return; const dt = clamp(raw, .001, .05); musicTick();
+  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden || window.hold) return; const k = clamp(Math.ceil(raw / .05), 1, 5), dt = clamp(raw / k, .001, .05); musicTick(); // a very slow device takes several small steps, so the story keeps real time
   if (paused || ui.modal && !S.playing) { skip++; if (!dirty && skip % 20) return; dirty = 0; S.render(); return; }
-  if (ui.modal) { S.lock = true; S.update(dt, input); S.camera(dt, null); if (++skip % 2) S.render(); return; }
-  step(dt); S.render();
+  if (ui.modal) { S.lock = true; for (let i = 0; i < k; i++) S.update(dt, input); S.camera(dt, null); if (++skip % 2) S.render(); return; }
+  for (let i = 0; i < k; i++) step(dt); if (alone !== !S.hero) document.body.classList.toggle('alone', alone = !S.hero); S.render();
   // a slower device gets fewer pixels, and then no glow, in place of a jerky picture
-  if (save.quality === 'auto' && raw < .25) { sum += raw; n++; if (n >= 50) { if (sum / n > .0245) { if (++slow > 1) { slow = 0; if (step2++ === 1) { S.post.soft = false; S.lod = .7; } else if (q > .55) { q *= .84; if (q < .7) S.post.samples(0); size(); } else if (S.post.on) S.post.on = false; } } else slow = 0; n = sum = 0; } }
+  if (save.quality === 'auto' && raw < .6) { sum += raw; n++; if (n >= 50) { if (sum / n > .0245) { if (++slow > 1) { slow = 0; if (step2++ === 1) { S.post.soft = false; S.lod = .7; } else if (q > .55) { q *= .84; if (q < .7) S.post.samples(0); size(); } else if (S.post.on) S.post.on = false; } } else slow = 0; n = sum = 0; } }
 }
 // for tests: runs the game without drawing
 window.stepGame = (dt, k = 1) => { for (let i = 0; i < k; i++) step(dt); };
