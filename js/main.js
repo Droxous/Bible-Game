@@ -13,8 +13,8 @@ document.addEventListener('touchmove', e => { if (!e.target.closest?.('.sheet,#p
 let R; try { R = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { sorry('This device can’t show 3D pictures. Try updating it, or use another browser.'); throw e; }
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; $('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); storeNow(); setTimeout(() => location.reload(), 400); });
 const S = new Stage(R); let q = 1, paused = false, dirty = 1, newer = false, ui;
-const size = () => { const W = innerWidth, H = innerHeight, most = Math.sqrt((q > .8 ? 3.4e6 : 2.2e6) / (W * H)), pr = Math.max(.5, Math.min(devicePixelRatio || 1, 2, most) * q * (+url.get('q') || 1)); R.setPixelRatio(pr); R.setSize(W, H, false); S.cam.aspect = W / H; S.post.size(Math.round(W * pr), Math.round(H * pr)); S.fx.motes.material.uniforms.px.value = H * pr; dirty = 1; };
-const quality = () => { q = save.quality === 'low' ? .6 : 1; S.post.on = save.quality !== 'low'; S.post.samples(save.quality === 'low' ? 0 : 4); size(); }; addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
+const size = () => { const W = innerWidth, H = innerHeight, most = Math.sqrt((q > .8 ? 2.9e6 : 2e6) / (W * H)), pr = Math.max(.5, Math.min(devicePixelRatio || 1, 2, most) * q * (+url.get('q') || 1)); R.setPixelRatio(pr); R.setSize(W, H, false); S.cam.aspect = W / H; S.post.size(Math.round(W * pr), Math.round(H * pr)); S.fx.motes.material.uniforms.px.value = H * pr; dirty = 1; };
+const quality = () => { q = save.quality === 'low' ? .6 : 1; S.post.on = save.quality !== 'low'; S.post.samples(save.quality === 'low' ? 0 : 4); S.post.soft = save.quality !== 'low'; S.lod = save.quality === 'low' ? .6 : 1; size(); }; addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
 async function play(ch, i) {
   ui.screen('play'); ui.voiceIcon(); const ok = await S.open(ch, i); if (!ok) return; const c = chap(ch.id), t = S.tally;
   if (ch.end) { const o = await ui.puzzle(ch.end, ch, 'One puzzle to finish the chapter'); if (o.ok) save.puz[ch.end + ':' + ch.id] = 1; if (!S.playing) return; }
@@ -28,7 +28,7 @@ async function boot() {
   onAct((k, e) => { unlockAudio(); if (ui.modal) { if (k === 'pause' && $('#sheet').classList.contains('on')) ui.back(); return; } if (ui.ui.dataset.scr === 'title') { if (k === 'main' && document.activeElement?.tagName !== 'BUTTON') ui.playNext(); return; } if (k === 'pause') ui.pause(); else if (k === 'main') { S.press(); e?.preventDefault?.(); } });
   titleScene(S); bar(75); await wait(20); S.camera(.01, null, innerWidth / innerHeight); S.render(); bar(100); ui.screen('title'); await wait(120); $('#load').classList.add('off'); Object.assign(window, { game: S, ui, CH, save, playCh: play, ready: 1 }); if (url.has('ch')) play(CH.find(c => c.id === url.get('ch')) || CH[+url.get('ch')], +url.get('s') || 0); requestAnimationFrame(frame);
 }
-let last = 0, skip = 0, slow = 0, n = 0, sum = 0;
+let step2 = 0, last = 0, skip = 0, slow = 0, n = 0, sum = 0;
 const step = dt => { const I = readInput(dt); S.update(dt, I); S.camera(dt, I); };
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden || window.hold) return; const dt = clamp(raw, .001, .05); musicTick();
@@ -36,7 +36,7 @@ function frame(t) {
   if (ui.modal) { S.lock = true; S.update(dt, input); S.camera(dt, null); if (++skip % 2) S.render(); return; }
   step(dt); S.render();
   // a slower device gets fewer pixels, and then no glow, in place of a jerky picture
-  if (save.quality === 'auto' && raw < .25) { sum += raw; n++; if (n >= 50) { if (sum / n > .0245) { if (++slow > 1) { slow = 0; if (q > .55) { q *= .84; if (q < .85) S.post.samples(0); size(); } else if (S.post.on) S.post.on = false; } } else slow = 0; n = sum = 0; } }
+  if (save.quality === 'auto' && raw < .25) { sum += raw; n++; if (n >= 50) { if (sum / n > .0245) { if (++slow > 1) { slow = 0; if (step2++ === 1) { S.post.soft = false; S.lod = .7; } else if (q > .55) { q *= .84; if (q < .7) S.post.samples(0); size(); } else if (S.post.on) S.post.on = false; } } else slow = 0; n = sum = 0; } }
 }
 // for tests: runs the game without drawing
 window.stepGame = (dt, k = 1) => { for (let i = 0; i < k; i++) step(dt); };

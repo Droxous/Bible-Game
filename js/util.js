@@ -1,6 +1,7 @@
 // Shared maths plus a small geometry kit. Everything in the game is built from code, with no model files.
 import * as THREE from '../vendor/three.module.min.js';
 import { kitMat } from './mat.js';
+import { M } from './surface.js';
 export { THREE };
 
 export const TAU = Math.PI * 2;
@@ -26,23 +27,31 @@ export function rng(seed) {
 }
 
 /* ---------- geometry kit ---------- */
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color(), _cc = new THREE.Color(), _qa = new THREE.Vector3(), _qb = new THREE.Vector3();
 const cache = new Map();
 const cached = (key, make) => { let g = cache.get(key); if (!g) cache.set(key, g = make()); return g; };
 
+// what is this colour most likely made of? Used when nobody said it: brown is wood, grey is stone, sand is plaster, green is leaves
+const GOLDS = new Set(['#e9b638', '#f4cd5e', '#d9a53a', '#f0bd35', '#f0bf3d', '#ffd977', '#f0c040', '#d9a22e', '#f0c44a', '#e8b830', '#f7d56a', '#8d9298', '#cfd4da', '#c9ccd2']), SKINS = new Set(['#d9a273', '#c98d5e', '#b87a4c', '#a4683d', '#875230', '#e0b088']), HSL = {}, guessed = new Map();
+const guess = c => { let m = guessed.get(c); if (m !== undefined) return m; const l = c.toLowerCase(); if ('!*~^'.includes(l[0])) m = M.smooth; else if (GOLDS.has(l)) m = M.metal; else if (SKINS.has(l)) m = M.skin; else { const { h, s, l: L } = new THREE.Color(c).getHSL(HSL, THREE.SRGBColorSpace), d = h * 360; m = L < .1 ? M.smooth : s < .27 && d > 15 && d < 75 || s < .12 ? (L > .84 ? M.cloth : M.stone) : d > 12 && d < 38 && s < .62 && L < .5 ? M.wood : d >= 24 && d < 46 && s > .25 && s < .62 && L >= .5 ? M.plaster : d >= 38 && d < 52 && s >= .5 ? M.fur : d >= 66 && d < 165 ? M.leaf : M.cloth; } guessed.set(c, m); return m; };
 // joins corners that sit at the same place, so light rolls smoothly over a bumpy ball
 function smoothen(g) { const p = g.attributes.position, m = new Map(), I = [], Q = []; for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`; let n = m.get(k); if (n === undefined) { n = Q.length / 3; m.set(k, n); Q.push(p.getX(i), p.getY(i), p.getZ(i)); } I.push(n); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.setIndex(I); q.computeVertexNormals(); return q; }
+// a stone: a ball with many flat cuts and a little unevenness
+function stoneGeo(seed, bump) { let g = new THREE.IcosahedronGeometry(1, 7); const r = rng(seed * 131 + 7), p = g.attributes.position, cuts = Array.from({ length: 13 }, () => { const z = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), z, q * Math.sin(a), .66 + r() * .26]; }); for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 1 + bump * .7 * noise(_v.x * 1.7 + seed * 7.3 + _v.y, _v.z * 1.7 - seed * 3.1 + _v.y); _v.multiplyScalar(k); for (const c of cuts) { const d = _v.x * c[0] + _v.y * c[1] + _v.z * c[2] - c[3]; if (d > 0) { _v.x -= c[0] * d * .93; _v.y -= c[1] * d * .93; _v.z -= c[2] * d * .93; } } const e = 1 + .03 * noise(_v.x * 6 + seed, _v.z * 6 + _v.y * 5); p.setXYZ(i, _v.x * e, _v.y * e, _v.z * e); } g = smoothen(g); return g; }
 // Collects many small shapes into one vertex-coloured mesh, so a whole building is a single draw call.
 // A colour is '#rrggbb', or [bottom, top] for a gradient. '!#rrggbb' always glows, '*#rrggbb' glows softly, '~#rrggbb' glows at night,
 // and '^#rrggbb' is window glass that lights up warm at night.
 export class Kit {
-  constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; this.stack = [new THREE.Matrix4()]; }
+  // mat: what new shapes are made of (see surface.js). mats: colours that always mean a certain surface. sk: which bones move a corner
+  constructor(mat = -1, mats) { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; this.t = []; this.mat = mat; this.mats = mats; this.sk = null; this.si = []; this.sw = []; this.stack = [new THREE.Matrix4()]; }
   get top() { return this.stack[this.stack.length - 1]; }
   push(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) {
     const m = new THREE.Matrix4().compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s));
     this.stack.push(this.top.clone().multiply(m)); return this;
   }
   pop() { this.stack.pop(); return this; }
+  // everything inside fn is made of m
+  of(m, fn) { const o = this.mat, q = this.mats; this.mat = typeof m === 'string' ? M[m] : m; this.mats = null; fn(this); this.mat = o; this.mats = q; return this; }
   at(x, y, z, rx, ry, rz, s, fn) { this.push(x, y, z, rx, ry, rz, s); fn(this); return this.pop(); }
   add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
     _m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)).premultiply(this.top);
@@ -51,12 +60,13 @@ export class Kit {
     let glow = 0, c0, c1, lo = 0, hi = 1;
     const parse = c => { if (c[0] === '!') { glow = 1; c = c.slice(1); } else if (c[0] === '*') { glow = .25; c = c.slice(1); } else if (c[0] === '~') { glow = -1; c = c.slice(1); } else if (c[0] === '^') { glow = -2; c = c.slice(1); } return new THREE.Color(c); };
     if (Array.isArray(color)) { c0 = parse(color[0]); c1 = parse(color[1]); if (!geo.boundingBox) geo.computeBoundingBox(); lo = geo.boundingBox.min.y; hi = geo.boundingBox.max.y; } else c0 = parse(color);
+    const key = Array.isArray(color) ? color[0] : color, mt = this.mats?.[key] ?? this.mat;
     for (let i = 0; i < P.count; i++) {
       _v.fromBufferAttribute(P, i); const t = c1 ? (_v.y - lo) / (hi - lo || 1) : 0;
       _v.applyMatrix4(_m); this.p.push(_v.x, _v.y, _v.z);
       _v.fromBufferAttribute(N, i).applyMatrix3(_n).normalize(); this.n.push(_v.x, _v.y, _v.z);
       if (c1) { _c.copy(c0).lerp(c1, t); this.c.push(_c.r, _c.g, _c.b); } else this.c.push(c0.r, c0.g, c0.b);
-      this.g.push(glow);
+      this.g.push(glow); this.t.push(mt); if (this.sk) { const j = base * 3 + i * 3, w = this.sk(this.p[j], this.p[j + 1], this.p[j + 2]); for (let q = 0; q < 4; q++) { this.si.push(w[q * 2] || 0); this.sw.push(w[q * 2 + 1] || 0); } }
     }
     const I = geo.index, cnt = I ? I.count : P.count;
     for (let i = 0; i < cnt; i += 3) {
@@ -106,8 +116,18 @@ export class Kit {
   star(r, d, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const p = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? r * .48 : r; p.push([Math.sin(a) * q, Math.cos(a) * q]); } return this.extrude(p, d, col, x, y, z, rx, ry, rz); }
   // a leafy or rocky lump: a ball with bumps, lighter on top. flat = hard edges
   lump(r, col, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, bump = .22, seed = 1, det = 2, flat = false) {
-    const g = cached(`l${bump},${seed},${det},${flat}`, () => { let g = new THREE.IcosahedronGeometry(1, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 1 + bump * (noise(_v.x * 2.6 + seed * 7.3 + _v.y * 1.7, _v.z * 2.6 - seed * 3.1 + _v.y * 2.1) + .35 * noise(_v.x * 6 + seed, _v.z * 6 + _v.y * 5)); p.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); } if (!flat) { g = smoothen(g); } else g.computeVertexNormals(); return g; });
-    return this.add(g, col, x, y, z, 0, seed, 0, r * sx, r * sy, r * sz);
+    const g = cached(`l${bump},${seed},${det},${flat}`, () => { if (flat) return stoneGeo(seed, bump); let g = new THREE.IcosahedronGeometry(1, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 1 + bump * (noise(_v.x * 2.6 + seed * 7.3 + _v.y * 1.7, _v.z * 2.6 - seed * 3.1 + _v.y * 2.1) + .35 * noise(_v.x * 6 + seed, _v.z * 6 + _v.y * 5)); p.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); } if (!flat) { g = smoothen(g); } else g.computeVertexNormals(); return g; });
+    if (flat && this.mat < 0) return this.of(M.rock, q => q.add(g, col, x, y, z, 0, seed, 0, r * sx, r * sy, r * sz)); return this.add(g, col, x, y, z, 0, seed, 0, r * sx, r * sy, r * sz);
+  }
+  // many small leaves around some round clumps. blobs: [x, y, z, radius x, radius y, radius z]
+  leaves(blobs, n, size, col, seed = 1, o = {}) {
+    const r = rng(seed * 77 + 3), a = new THREE.Color(col[0]), b = new THREE.Color(col[1]), y0 = Math.min(...blobs.map(q => q[1] - q[4])), y1 = Math.max(...blobs.map(q => q[1] + q[4])), I = this.top, mt = o.mat ?? M.leaf, up = new THREE.Vector3(), out = new THREE.Vector3(), t = new THREE.Vector3(), w = new THREE.Vector3(), c = new THREE.Color(), tot = blobs.reduce((s, q) => s + q[3] * q[3], 0);
+    for (const q of blobs) for (let i = 0, m = Math.round(n * q[3] * q[3] / tot); i < m; i++) {
+      const z = r() * 2 - 1, f = r() * TAU, e = Math.sqrt(1 - z * z), k = .8 + r() * .28; out.set(e * Math.cos(f), z, e * Math.sin(f)); const px = q[0] + out.x * q[3] * k, py = q[1] + out.y * q[4] * k, pz = q[2] + out.z * q[5] * k; up.copy(out).multiplyScalar(.8); up.y += .45; up.x += (r() - .5) * .5; up.z += (r() - .5) * .5; up.normalize();
+      t.set(r() - .5, (r() - .5) * .6 - (o.droop || .25), r() - .5).cross(out).cross(out).negate().normalize(); t.addScaledVector(out, .35 + r() * .4).normalize(); w.crossVectors(t, out).normalize(); const L = size * (.7 + r() * .7), W = L * (o.wide || .36) * .62, hh = clamp((py - y0) / (y1 - y0)), lit = clamp(hh * .75 + out.y * .28 + (r() - .5) * .35); c.copy(a).lerp(b, lit).multiplyScalar(.72 + .3 * hh + (k - .8) * .5); const n0 = this.p.length / 3;
+      for (const [u, v, d] of [[0, 0, 0], [.45, 1, .1], [1, 0, -.05], [.45, -1, .1]]) { _v.set(px + t.x * L * u + w.x * W * v + out.x * L * d, py + t.y * L * u + w.y * W * v + out.y * L * d, pz + t.z * L * u + w.z * W * v + out.z * L * d).applyMatrix4(I); this.p.push(_v.x, _v.y, _v.z); _n.getNormalMatrix(I); _v.copy(up).addScaledVector(w, v * .25).applyMatrix3(_n).normalize(); this.n.push(_v.x, _v.y, _v.z); const g = u ? 1.06 : .8; this.c.push(c.r * g, c.g * g, c.b * g); this.g.push(0); this.t.push(mt); if (this.sk) throw Error('no bones in leaves'); }
+      this.i.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3);
+    } return this;
   }
   // cloth that falls in folds: rings of [height, radius x, radius z, fold depth], from bottom to top. from and to open it at the front
   drape(rings, col, folds = 9, o = {}) {
@@ -120,15 +140,37 @@ export class Kit {
     if (o.two) { const n1 = this.c.length, q = g.clone(); q.setIndex(I.slice().reverse()); const M = q.attributes.normal; for (let i = 0; i < M.count; i++) M.setXYZ(i, -M.getX(i), -M.getY(i), -M.getZ(i)); this.add(q, '#ffffff', o.x || 0, o.y || 0, o.z || 0, o.rx || 0, o.ry || 0, o.rz || 0, o.s || 1); for (let i = 0; i < C.length; i++) this.c[n1 + i] = C[i] * .72; }
     return this;
   }
+  // a sheet with nu by nv corners. f(u, v) gives [x, y, z] and c(u, v) a colour; both go from 0 to 1. two: it can also be seen from behind
+  sheet(nu, nv, f, c, o = {}) {
+    const P = [], C = [], I = [], w = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); P.push(p[0], p[1], p[2]); const q = typeof c === 'function' ? c(u, v, p) : c; C.push(q.r, q.g, q.b); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i; I.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const N = g.attributes.normal;
+    if (o.ring && !o.keep || o.out) { let e = 0; for (let j = 0; j <= nv; j++) { let x = 0, y = 0, z = 0; for (let i = 0; i < nu; i++) { const q = (j * w + i) * 3; x += P[q]; y += P[q + 1]; z += P[q + 2]; } x /= nu; y /= nu; z /= nu; for (let i = 0; i < nu; i++) { const a = j * w + i, q = a * 3; e += N.getX(a) * (P[q] - x) + N.getY(a) * (P[q + 1] - y) + N.getZ(a) * (P[q + 2] - z); } } if (e < 0) { for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; } g.setIndex(I); for (let i = 0; i < N.array.length; i++) N.array[i] *= -1; } } // the outside faces out
+    if (o.ring) for (let j = 0; j <= nv; j++) { const a = j * w, b = a + nu; _v.fromBufferAttribute(N, a).add(_s.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, _v.x, _v.y, _v.z); N.setXYZ(b, _v.x, _v.y, _v.z); }
+    if (o.bend) for (let i = 0; i < N.count; i++) { _v.fromBufferAttribute(N, i); o.bend(_v, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); _v.normalize(); N.setXYZ(i, _v.x, _v.y, _v.z); }
+    const put = (g, k) => { const n = this.c.length; this.add(g, (o.glow || '') + '#ffffff'); for (let i = 0; i < C.length; i++) this.c[n + i] = C[i] * k; }; put(g, 1); if (o.two) { const q = g.clone(); q.setIndex(I.slice().reverse()); const A = q.attributes.normal; for (let i = 0; i < A.count; i++) A.setXYZ(i, -A.getX(i), -A.getY(i), -A.getZ(i)); put(q, o.dim ?? .7); q.dispose(); } g.dispose(); return this;
+  }
+  // a lock of hair, a finger, a root: a tube that gets thinner, flat makes it oval
+  lock(pts, r, col, seg = 6, rad = 5, o = {}) {
+    const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), F = cv.computeFrenetFrames(seg, false), cs = Array.isArray(col) ? col : [col, col], gl = '!*~'.includes(cs[0][0]) ? cs[0][0] : '', c0 = new THREE.Color(cs[0].slice(gl.length)), c1 = new THREE.Color(cs[1].slice(gl.length)), T = o.taper || (t => Math.pow(1 - t, .6) * (.55 + .45 * Math.min(1, t * 5))), Q = cv.getPoints(seg), out = o.out && new THREE.Vector3(...o.out), fl = o.flat || 1;
+    return this.sheet(rad, seg, (u, v) => { const i = Math.round(v * seg), a = u * TAU, q = Q[i], k = Math.max(.02, T(v)) * r; let n = F.normals[i], b = F.binormals[i]; if (out) { b = _qa.crossVectors(F.tangents[i], out).normalize(); n = _qb.crossVectors(b, F.tangents[i]).normalize(); } const x = Math.cos(a) * k * fl, y = Math.sin(a) * k; return [q.x + n.x * x + b.x * y, q.y + n.y * x + b.y * y, q.z + n.z * x + b.z * y]; }, (u, v) => _cc.copy(c0).lerp(c1, v), { ring: 1, glow: gl });
+  }
   geometry() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.g, 1));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.g, 1)); g.setAttribute('mt', new THREE.Float32BufferAttribute(this.t, 1)); if (this.sk) { g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); }
     g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeBoundingSphere(); return g;
   }
   mesh(mat = kitMat, shadow = true) { const m = new THREE.Mesh(this.geometry(), mat); m.castShadow = shadow; m.receiveShadow = true; return m; }
 }
 
+// a simpler copy of a shape for far away: corners close to each other become one
+export function simple(g, c) {
+  const A = g.attributes, p = A.position, n = p.count, id = new Int32Array(n), seen = new Map(), keep = [], T = [], I = g.index.array; for (let i = 0; i < n; i++) { const k = Math.round(p.getX(i) / c) + ',' + Math.round(p.getY(i) / c) + ',' + Math.round(p.getZ(i) / c) + ',' + (A.normal.getZ(i) > 0 ? 1 : 0); let j = seen.get(k); if (j === undefined) { j = keep.length; seen.set(k, j); keep.push(i); } else { const o = keep[j], d = q => p.getX(q) ** 2 + p.getZ(q) ** 2 + (p.getY(q) > 1.55 ? (p.getY(q) - 1.55) ** 2 : 0); if (d(i) > d(o)) keep[j] = i; } id[i] = j; } // the outermost corner wins, so nothing from below shows through
+  for (let i = 0; i < I.length; i += 3) { const a = id[I[i]], b = id[I[i + 1]], d = id[I[i + 2]]; if (a !== b && b !== d && a !== d) T.push(a, b, d); } const q = new THREE.BufferGeometry(); for (const k in A) { const a = A[k]; if (a.isInstancedBufferAttribute) continue; const z = a.itemSize, B = new a.array.constructor(keep.length * z); keep.forEach((i, j) => { for (let e = 0; e < z; e++) B[j * z + e] = a.array[i * z + e]; }); q.setAttribute(k, new THREE.BufferAttribute(B, z)); } q.setIndex(T); return q;
+}
+// quick line tests against round shapes, in place of thousands of small faces
+const _sp = new THREE.Sphere(), _r = new THREE.Vector3();
+export const balls = (rc, L, m, list, mx = m.matrixWorld) => { for (const b of list) { _sp.center.set(b[0], b[1], b[2]).applyMatrix4(mx); _sp.radius = b[3] * mx.getMaxScaleOnAxis(); const h = rc.ray.intersectSphere(_sp, _r); if (!h) continue; const d = h.distanceTo(rc.ray.origin); if (d >= rc.near && d <= rc.far) L.push({ distance: d, point: h.clone(), object: m }); } };
 /* ---------- bumping into things (everything stands on flat ground) ---------- */
 export class Colliders {
   constructor(cell = 8) { this.cell = cell; this.map = new Map(); this.all = []; }
