@@ -1,0 +1,34 @@
+// Dust, sparks, leaves, rain, snow-white manna, fire and floating lights.
+import { THREE, TAU } from './util.js';
+import { glowTex } from './sky.js';
+import { U } from './mat.js';
+const N = 520, o = new THREE.Object3D(), c = new THREE.Color();
+export class Effects {
+  constructor(scene) {
+    this.scene = scene; const mat = new THREE.MeshBasicMaterial(); mat.keep = true; this.m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, N); this.m.frustumCulled = false; this.m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); scene.add(this.m); this.p = Array.from({ length: N }, () => ({ l: 0 })); this.i = 0; this.live = 1;
+    // rain: long thin lines that follow the camera
+    const R = 900, P = new Float32Array(R * 6), A = new Float32Array(R * 2); for (let i = 0; i < R; i++) { const x = Math.random() * 40 - 20, y = Math.random() * 24, z = Math.random() * 40 - 20; P.set([x, y, z, x, y, z], i * 6); A.set([0, 1], i * 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('e', new THREE.BufferAttribute(A, 1));
+    this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.time, k: { value: 0 }, w: { value: new THREE.Vector2(.18, .05) } }, vertexShader: 'attribute float e;uniform float t;uniform vec2 w;varying float a;void main(){vec3 p=position;p.y=mod(p.y-t*26.,24.);p.y+=e*1.1;p.xz-=w*(p.y-10.)*1.4;a=e;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: 'uniform float k;varying float a;void main(){gl_FragColor=vec4(.75,.86,.97,a*.42*k);}' })); this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
+    // motes: slow lights in the air (dust in the sun, fireflies at night)
+    const M = 130, Q = new Float32Array(M * 3), S = new Float32Array(M); for (let i = 0; i < M; i++) { Q.set([Math.random() * 44 - 22, Math.random() * 9, Math.random() * 44 - 22], i * 3); S[i] = Math.random(); }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(Q, 3)); mg.setAttribute('r', new THREE.BufferAttribute(S, 1));
+    this.motes = new THREE.Points(mg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: U.time, k: { value: .5 }, col: { value: c.clone() }, map: { value: glowTex() }, c: { value: new THREE.Vector3() }, px: { value: 300 } }, vertexShader: 'attribute float r;uniform float t,px;uniform vec3 c;varying float a;void main(){vec3 p=position;p.x+=sin(t*.3+r*30.)*1.5;p.z+=cos(t*.25+r*50.)*1.5;p.y+=sin(t*.4+r*20.)*.7;p.xz=mod(p.xz-c.xz+22.,44.)-22.+c.xz;p.y+=c.y;a=.4+.6*sin(t*1.7+r*60.);vec4 q=modelViewMatrix*vec4(p,1.);gl_PointSize=px*(.06+.08*r)/-q.z;gl_Position=projectionMatrix*q;}', fragmentShader: 'uniform sampler2D map;uniform vec3 col;uniform float k;varying float a;void main(){gl_FragColor=vec4(col,texture2D(map,gl_PointCoord).a*max(0.,a)*k);}' })); this.motes.frustumCulled = false; scene.add(this.motes);
+    this.fires = [];
+  }
+  reset() { for (const p of this.p) p.l = 0; this.live = 1; this.setRain(0); this.fires = []; this.wind = 0; }
+  setRain(k) { this.rain.material.uniforms.k.value = k; this.rain.visible = k > 0; U.wet.value = k ? .8 : 0; }
+  setMotes(k, col = '#ffe9b8') { this.motes.material.uniforms.k.value = k; this.motes.material.uniforms.col.value.set(col); this.motes.visible = k > 0; }
+  add(x, y, z, vx, vy, vz, s, life, color, o = {}) { const p = this.p[this.i = (this.i + 1) % N]; Object.assign(p, { x, y, z, vx, vy, vz, s, l: life, t: life, g: 0, drag: 0, grow: 0, flat: 0, floor: y - 50 }, o); c.set(color); if (o.hot) c.multiplyScalar(o.hot); this.m.setColorAt(this.i, c); this.m.instanceColor.needsUpdate = true; this.live = 1; }
+  dust(x, y, z, n = 8, col = '#e8d3a4', s = .16) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = .5 + Math.random() * 1.6; this.add(x, y + .1, z, Math.cos(a) * v, .3 + Math.random(), Math.sin(a) * v, s * (.6 + Math.random()), .5 + Math.random() * .5, col, { drag: 3, grow: 1 }); } }
+  sparkle(x, y, z, n = 14, cols = ['#ffd84a', '#fff6d8', '#ffb02e']) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = .8 + Math.random() * 2.2; this.add(x, y, z, Math.cos(a) * v, 1.5 + Math.random() * 3, Math.sin(a) * v, .035 + Math.random() * .055, .6 + Math.random() * .5, cols[i % cols.length], { g: 6, hot: 1.8 }); } }
+  splash(x, y, z, n = 14, col = '#d8f2ff') { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * 2.4; this.add(x, y, z, Math.cos(a) * v, 1.5 + Math.random() * 3.4, Math.sin(a) * v, .05 + Math.random() * .09, .7, col, { g: 10 }); } }
+  petals(x, y, z, n = 60, cols = ['#ff6f7d', '#ffd24a', '#5fb8ff', '#7ddc7a', '#c58bff', '#ffffff']) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 1 + Math.random() * 4; this.add(x, y, z, Math.cos(a) * v, 4 + Math.random() * 5, Math.sin(a) * v, .07 + Math.random() * .07, 1.6 + Math.random() * 1.4, cols[i % cols.length], { g: 5, drag: .9, flat: 1 }); } }
+  // a fire that keeps burning. Returns it so that it can be moved or put out
+  fire(x, y, z, s = 1, cols = ['#ffd65a', '#ff9a2e', '#ff6a1c']) { const f = { x, y, z, s, cols, t: 0, on: true }; this.fires.push(f); return f; }
+  tick(dt, cam) {
+    if (this.rain.visible) this.rain.position.set(cam.position.x, cam.position.y - 10, cam.position.z); this.motes.material.uniforms.c.value.set(cam.position.x, cam.position.y - 4, cam.position.z);
+    for (const f of this.fires) if (f.on) { f.t += dt; while (f.t > .045) { f.t -= .045; const a = Math.random() * TAU, r = Math.random() * .28 * f.s; this.add(f.x + Math.cos(a) * r, f.y + Math.random() * .1, f.z + Math.sin(a) * r, (Math.random() - .5) * .5, (1.3 + Math.random() * 1.5) * f.s, (Math.random() - .5) * .5, (.1 + Math.random() * .13) * f.s, .35 + Math.random() * .4, f.cols[Math.random() * f.cols.length | 0], { hot: 1.7 }); if (Math.random() < .12) this.add(f.x, f.y + f.s * .8, f.z, (Math.random() - .5) * .4, .9 * f.s, (Math.random() - .5) * .4, .16 * f.s, 1.6, '#6b625e', { grow: 1 }); } }
+    if (!this.live) return; let n = 0; this.p.forEach((p, i) => { if (p.l > 0) { p.l -= dt; n++; const k = Math.max(0, p.l / p.t), d = 1 - Math.min(1, p.drag * dt); p.vy -= p.g * dt; p.vx *= d; p.vz *= d; if (p.flat) p.vy = Math.max(p.vy, -1.6); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; o.position.set(p.x, p.y, p.z); const s = p.l <= 0 ? 0 : p.s * (p.grow ? Math.sin(k * Math.PI * .85 + .3) * 1.4 : Math.min(1, k * 2.4)); if (p.flat) { o.rotation.set(p.l * 5 + i, p.l * 4, 0); o.scale.set(s, s, s * .15); } else { o.rotation.set(0, 0, 0); o.scale.setScalar(s); } } else { o.position.set(0, -900, 0); o.scale.setScalar(0); } o.updateMatrix(); this.m.setMatrixAt(i, o.matrix); }); this.m.instanceMatrix.needsUpdate = true; if (!n && !this.fires.length) this.live = 0;
+  }
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bible Adventure</title>
+<meta name="claude:search" content="A 3D adventure game that tells the story of the Bible in 18 chapters, from the Garden of Eden to the New Jerusalem. The player walks in the shoes of Adam, Noah, Abraham, Moses, David, Esther, Mary, Peter, Paul and others, answers questions and plays small games on the way. A puzzle room has crosswords, trivia, riddles, word searches and more. Joystick and big buttons for a tablet, storybook look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Walk through the Bible in 18 chapters, from Adam to the New Jerusalem, with questions, crosswords, riddles and puzzles.">
+<meta name="theme-color" content="#1c2a5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bible Adventure">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="The game"></canvas>
+<div id="ui" data-scr="load">
+  <section id="title" class="scr">
+    <h1 id="logo"><span class="l1">Bible</span><span class="l2">Adventure</span></h1>
+    <div id="tbox">
+      <p id="daily"></p>
+      <button id="b-play" class="btn amber huge"><i data-i="play"></i><span>Play</span></button>
+      <div class="row">
+        <button id="b-ch" class="btn lapis"><i data-i="book"></i>Chapters</button>
+        <button id="b-pz" class="btn ruby"><i data-i="puzzle"></i>Puzzle room</button>
+        <button id="b-jr" class="btn leaf"><i data-i="scroll"></i>My journal</button>
+        <button id="b-set" class="btn white"><i data-i="gear"></i>Settings</button>
+      </div>
+    </div>
+  </section>
+  <section id="hud" class="scr">
+    <div id="look"></div><div id="stick"><div id="s-base"><div id="s-knob"></div></div></div>
+    <div id="tl"><button id="b-menu" class="btn white round" aria-label="Menu"><i data-i="home"></i></button><button id="b-voice" class="btn white round" aria-label="Read aloud"><i data-i="sound"></i></button></div>
+    <div id="tr"><span class="pill" id="h-lamp"><i data-i="lamp"></i><b>0</b></span><span class="pill" id="h-scr"><i data-i="scroll"></i><b>0/3</b></span></div>
+    <div id="goal"><i></i><span></span><b></b></div>
+    <div id="meter"><span></span><div><u hidden></u><i></i></div></div>
+    <div id="arrow"><i data-i="next"></i></div>
+    <button id="b-act"><i></i><span></span></button>
+  </section>
+  <div id="place"><b></b><span></span></div>
+  <section id="panel" aria-live="polite"><div class="in"><b class="who"></b><p></p><footer><em></em><button id="b-next" class="btn amber">Next<i data-i="next"></i></button></footer></div></section>
+  <section id="card"><h2></h2><p></p></section>
+  <section id="sheet" class="modal"><div class="sheet"><header><button id="sh-back" class="btn white round" aria-label="Back"><i data-i="back"></i></button><h2></h2><span id="sh-x"></span></header><div id="sh-body"></div></div></section>
+  <section id="puz" class="modal"><div class="sheet"><header><h2></h2><button id="pz-skip" class="btn white small">Skip</button></header><div id="pz-body"></div></div></section>
+</div>
+<div id="fade"></div>
+<div id="load"><p>Opening the book</p><em><i></i></em></div>
+<p id="sorry"></p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
