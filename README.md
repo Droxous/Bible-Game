@@ -1,26 +1,38 @@
 # Bible Adventure
 
-Walk through the story of the Bible, from the first garden to the city where every tear is wiped away. It is a 3D story game for kids that plays in the browser on an iPad, iPhone, or computer. There is nothing to install, no ads, and no tracking.
+Walk through the story of the Bible, from the first garden to the city where every tear is wiped away. It is a 3D story game for the whole family that plays in the browser on an iPad, iPhone, or computer. There is nothing to install, no ads, and no tracking.
 
-## The 18 chapters
+## The 22 chapters
 
 | Old Testament | You are | New Testament | You are |
 |---|---|---|---|
-| 1. In the beginning | Adam | 14. Jesus is born | Mary and Joseph |
-| 2. Noah and the great flood | Noah | 15. Peter follows Jesus | Peter |
-| 3. Abraham trusts God | Abraham | 16. He has risen! | Mary Magdalene and Thomas |
-| 4. Joseph the dreamer | Joseph | 17. Good news for the world | Peter and Paul |
-| 5. Let My people go | Moses | 18. All things new | John |
-| 6. The mountain of God | Moses | | |
-| 7. The walls of Jericho | Joshua | | |
-| 8. Ruth, a faithful friend | Ruth | | |
-| 9. David and Goliath | David | | |
-| 10. Elijah and the fire from heaven | Elijah | | |
-| 11. Jonah and the great fish | Jonah | | |
-| 12. Daniel and the lions | Daniel | | |
-| 13. Queen Esther is brave | Esther | | |
+| 1. In the beginning | Adam | 15. Jesus is born | Mary and Joseph |
+| 2. Noah and the great flood | Noah | 16. Two women who met Jesus | The woman at the well, and the woman who touched His cloak |
+| 3. Abraham trusts God | Abraham | 17. Stories Jesus told | The good Samaritan, the shepherd, the lost son |
+| 4. Joseph the dreamer | Joseph | 18. Martha, Mary and Lazarus | Martha and Mary |
+| 5. Let My people go | Moses | 19. Peter follows Jesus | Peter |
+| 6. The mountain of God | Moses | 20. He has risen! | Mary Magdalene and Thomas |
+| 7. The walls of Jericho | Joshua | 21. Good news for the world | Peter and Paul |
+| 8. Ruth, a faithful friend | Ruth | 22. All things new | John |
+| 9. Hannah and her little boy | Hannah and Samuel | | |
+| 10. David and Goliath | David | | |
+| 11. Elijah and the fire from heaven | Elijah | | |
+| 12. Jonah and the great fish | Jonah | | |
+| 13. Daniel and the lions | Daniel | | |
+| 14. Queen Esther is brave | Esther | | |
 
 Every chapter has questions along the way, three hidden scrolls (look for a blue light), and a puzzle at the end. The **Puzzle room** has crosswords, trivia, riddles, word searches, "put in order", "finish the verse", matching pairs and picture puzzles.
+
+## Grow in faith
+
+- **Today:** a verse for each day, something to think about, and room for your own thoughts.
+- **The heart of the faith:** what Christians believe, in 13 short steps, each with verses and a chapter to play.
+- **Prayer:** how to pray, the Lord's Prayer line by line, Psalms to pray, and a private prayer list.
+- **How do you feel?** Verses for days when you are worried, sad, thankful, tired and more.
+- **Learn by heart:** 28 verses, with more and more words hidden.
+- **My notes:** everything you have written, in one place, with a button to copy it.
+
+After every chapter you see how it fits the Bible's big story, with a question to think about. Notes and prayers are kept only in the browser on that device. They are never sent anywhere, and "Start over" does not delete them.
 
 ## How to play
 
@@ -43,6 +55,7 @@ The yellow arrow shows where to go next.
 - Everything else is the storyteller speaking, in simple words, with the passage it comes from.
 - God the Father is never pictured, only light. Nobody plays as Jesus, and Jesus only says words from the Bible text.
 - Some details the Bible does not describe, such as clothes, faces, colors and the look of buildings, are the artist's imagination. Small jobs in the game, such as gathering straw, are there to help you walk through the story.
+- The short explanations in "Grow in faith" were written for this game and stay close to the verses beside them. They do not replace the Bible, a pastor or a church.
 - Hard moments are told gently. The death of Jesus is told truthfully and without blood.
 - Please read the real passages together. Every page tells you where to find them.
 
@@ -54,7 +67,7 @@ Plain HTML, CSS and JavaScript modules with a bundled copy of three.js. There is
 python3 -m http.server 8000
 ```
 
-- `js/story/` has one file per chapter. `js/data/` has the verses, riddles, pairs and daily verses.
+- `js/story/` has one file per chapter. `js/data/` has the verses, riddles, pairs, daily verses and the "Grow in faith" texts.
 - `node tools/make-verses.cjs <bsb.txt>` rebuilds `js/data/verses.js` from the BSB text.
 - `node tools/check-speech.mjs` checks that every spoken line is word for word in the BSB.
 - `node tools/make-sw.cjs` rebuilds the list of files kept for offline play. Run it after every change, right before you commit.

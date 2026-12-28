@@ -1,7 +1,7 @@
 {
   "name": "Bible Adventure",
   "short_name": "Bible Adventure",
-  "description": "Walk through the Bible in 18 chapters, with questions, crosswords, riddles and puzzles.",
+  "description": "Walk through the Bible in 22 chapters, with questions, crosswords, riddles and puzzles.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

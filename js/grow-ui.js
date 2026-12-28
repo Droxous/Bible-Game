@@ -1,0 +1,65 @@
+// The "Grow in faith" pages: today, feelings, learning by heart, prayer, the heart of the faith and notes. Notes and prayers stay on this device.
+import { ICON } from './icons.js';
+import { save, store, storeNow } from './save.js';
+import { sfx, say, hush } from './audio.js';
+import { CH } from './story/index.js';
+import { VERSES } from './data/verses.js';
+import { DAILY } from './data/daily.js';
+import { LINKS, THINK, FEEL, LORDS, PSALMS, HOWTO, FAITH, HEART } from './data/grow.js';
+const ref = r => r.split('|')[0], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, nice = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); };
+export const todayVerse = () => { const d = new Date(); return DAILY[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % DAILY.length]; };
+const vc = k => `<div class="vc"><p class="bible">${VERSES[k]}</p><p class="ref">${ref(k)}<button class="ear" data-say="${esc(k)}" aria-label="Read ${ref(k)} aloud"><i>${ICON.sound}</i></button></p></div>`;
+const note = (id, label) => `<label class="note"><b>${label}</b><textarea data-note="${id}" rows="3" maxlength="4000" placeholder="Tap here to write">${esc(save.notes[id]?.t || '')}</textarea></label>`;
+const btn = (k, t, c = 'white', i = '') => `<button class="btn small ${c}" data-k="${k}">${i ? `<i>${ICON[i]}</i>` : ''}${t}</button>`;
+/* Makes the boxes and the "read aloud" buttons of a page work. */
+export function wire(b) {
+  b.querySelectorAll('[data-note]').forEach(t => { t.oninput = () => { const v = t.value; if (v.trim()) save.notes[t.dataset.note] = { t: v, d: save.notes[t.dataset.note]?.d || day() }; else delete save.notes[t.dataset.note]; store(); }; t.onblur = storeNow; });
+  b.querySelectorAll('[data-say]').forEach(e => { e.onclick = () => { sfx.tap(); say(VERSES[e.dataset.say], .9, 1, true); }; }); return b;
+}
+/* The part at the end of a chapter, and the "Big story" pages of the journal. */
+export const linkHtml = (c, write = true) => { const l = LINKS[c.id]; return `<div class="link"><h4>How it fits the big story</h4><p>${l.t}</p>${vc(l.v)}<h4>To think about</h4><p>${l.q}</p>${write ? note('c:' + c.id, 'My thoughts') : ''}<h4>Something to do</h4><p>${l.d}</p></div>`; };
+export const countDay = () => { const t = day(); if (save.days.last !== t) { save.days = { n: save.days.n + 1, last: t }; store(); } };
+
+export class Grow {
+  constructor(ui) { this.ui = ui; }
+  page(title, html, back, acts = {}) { hush(); document.activeElement?.blur?.(); const b = wire(this.ui.sheet(title, `<div class="grow">${html}</div>`, back)); b.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { this.ui.cb.unlock(); sfx.tap(); const [k, ...a] = e.dataset.k.split(':'); (acts[k] || this[k]).call(this, ...a); }; }); return b; }
+  home() {
+    const n = Object.keys(save.notes).length, m = HEART.filter(k => save.mem[k]).length, f = FAITH.filter((_, i) => save.faith[i]).length, p = save.prayers.filter(p => !p.a).length, kd = (k, i, t, s, c) => `<button class="kd ${c}" data-k="${k}"><i>${ICON[i]}</i>${t}<small>${s}</small></button>`;
+    this.page('Grow in faith', `<div class="kinds">${kd('today', 'sun', 'Today', 'A verse for this day', 'amber')}${kd('faith', 'cross2', 'The heart of the faith', `${f} of ${FAITH.length} read`, 'lapis')}${kd('pray', 'pray', 'Prayer', p ? `${p} on my prayer list` : 'Learn to pray', 'violet')}${kd('feel', 'heart', 'How do you feel?', 'A verse for every heart', 'ruby')}${kd('learn', 'star', 'Learn by heart', `${m} of ${HEART.length} verses`, 'leaf')}${kd('notes', 'pen', 'My notes', n ? `${n} written` : 'Your own thoughts', 'lapis')}</div><p class="soft">The verses are the Bible’s own words. The short explanations between them were written for this game. Read the Bible for yourself, and bring your questions to people at your church.</p>`);
+  }
+  today() {
+    countDay(); const k = todayVerse(), c = this.ui.nextCh(), n = save.days.n;
+    this.page('Today', `<p class="soft">${nice(day())}${n > 1 ? `. You have opened this page on ${n} days.` : ''}</p>${vc(k)}<h4>To think about</h4><p>${THINK[k]}</p>${note('d:' + day(), 'My thoughts for today')}<h4>A short prayer</h4><p>Lord, thank You for Your word. Help me to understand it and to live it today. Amen.</p><div class="row left">${btn('mem:' + k, 'Learn this verse', 'leaf', 'star')}${btn('prayers', 'My prayer list', 'violet', 'pray')}${btn('go', 'Next chapter: ' + c.title, 'amber', 'play')}</div>`, () => this.home(), { mem: (...a) => this.practice(a.join(':'), 0, () => this.today()), prayers: () => this.pray('mine'), go: () => { this.ui.leave(); this.ui.playNext(); } });
+  }
+  feel(i) {
+    if (i === undefined) { this.page('How do you feel?', `<div class="kinds four">${FEEL.map(([t, c], j) => `<button class="kd ${c}" data-k="feel:${j}">${t}</button>`).join('')}</div>`, () => this.home()); return; }
+    const [t, , p, L, d] = FEEL[i]; this.page(t, `<p>${p}</p>${L.map(vc).join('')}<h4>What you can do</h4><p>${d}</p><div class="row left">${btn('mine', 'Write a prayer', 'violet', 'pray')}</div>`, () => this.feel(), { mine: () => this.pray('mine') });
+  }
+  learn() {
+    this.page('Learn by heart', `<p>Choose a verse. You will read it, say it with some words hidden, and then finish it yourself.</p><div class="list">${HEART.map(k => `<button class="li ${save.mem[k] ? 'on' : ''}" data-k="mem:${k}"><i>${ICON[save.mem[k] ? 'check' : 'star']}</i><span><b>${ref(k)}</b><small>${VERSES[k].split(' ').slice(0, 9).join(' ')} …</small></span></button>`).join('')}</div>`, () => this.home(), { mem: (...a) => this.practice(a.join(':'), 0) });
+  }
+  practice(k, step = 0, back = () => this.learn()) {
+    const w = VERSES[k].split(' '), hide = (q, i) => { const m = q.match(/^([^A-Za-z]*)([A-Za-z’]+)(.*)$/); if (!m || step === 0) return esc(q); const on = step === 1 ? i % 3 === 1 : step === 2 ? i % 3 !== 0 : true; return on ? `${m[1]}<button class="gap" aria-label="Show this word"><span>${step === 3 ? m[2][0] : ''}</span><b>${m[2]}</b></button>${m[3]}` : esc(q); };
+    const how = ['Read it aloud, slowly, three times.', 'Say the whole verse. Tap a gap if you need help.', 'Now with fewer words. You can do it!', 'Only the first letters are left. Say it aloud.'][step];
+    const b = this.page(ref(k), `<div class="steps">${[0, 1, 2, 3, 4].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div><p>${how}</p><div class="vc wide"><p class="bible">${w.map(hide).join(' ')}</p><p class="ref">${ref(k)}<button class="ear" data-say="${esc(k)}" aria-label="Read aloud"><i>${ICON.sound}</i></button></p></div><div class="row left">${step ? btn('less', 'One step back', 'white', 'back') : ''}${btn('more', step < 3 ? 'Hide some words' : 'Finish the verse', 'amber', 'next')}</div>`, back, { less: () => this.practice(k, step - 1, back), more: async () => { if (step < 3) return this.practice(k, step + 1, back); hush(); const o = await this.ui.puzzle('verse', { id: 'heart', verse: k }, 'Finish the verse', 'close'); if (o.ok) { save.mem[k] = 1; store(); sfx.win(); if (!this.ui.auto) await this.ui.cheer('You are learning ' + ref(k) + ' by heart. Say it again tomorrow.'); } back(); } });
+    b.querySelectorAll('.gap').forEach(e => { e.onclick = () => { sfx.letter(); e.classList.toggle('on'); }; });
+  }
+  pray(tab = 'how') {
+    const T = [['how', 'How to pray'], ['lord', 'The Lord’s Prayer'], ['ps', 'Pray a Psalm'], ['mine', 'My prayers']]; let h = '';
+    if (tab === 'how') h = `<p>Prayer is talking with God. Here are some simple steps. You can take them in any order.</p><div class="facts">${HOWTO.map(([t, s, k]) => `<div class="fc"><h4>${t}</h4><p>${s}</p><p class="bible">${VERSES[k]}</p><p class="ref">${ref(k)}</p></div>`).join('')}</div>`;
+    if (tab === 'lord') h = `<p>One of the disciples asked Jesus to teach them to pray (Luke 11:1). Pray His words slowly, one line at a time.</p>${LORDS.map(([k, t]) => `${vc(k)}<p>${t}</p>`).join('')}<p class="soft">Many churches add a last line: “For Yours is the kingdom and the power and the glory, forever. Amen.” It is in many later copies of Matthew, but not in the oldest ones.</p>`;
+    if (tab === 'ps') h = `<p>The Psalms are prayers and songs. Read one aloud, and let it become your own.</p>${PSALMS.map(([t, r, L]) => `<h4>${t}</h4><div class="vc"><p class="bible">${L.map(k => VERSES[k]).join(' ')}</p><p class="ref">${r}</p></div>`).join('')}`;
+    if (tab === 'mine') { const L = save.prayers.map((p, i) => [p, i]), row = ([p, i]) => `<div class="li ${p.a ? 'on' : ''}"><i>${ICON[p.a ? 'check' : 'pray']}</i><span><b>${esc(p.t)}</b><small>${p.a ? 'Answered ' + nice(p.a) : 'Since ' + nice(p.d)}</small></span>${btn('ans:' + i, p.a ? 'Not yet' : 'Answered', p.a ? 'white' : 'leaf')}${btn('del:' + i, 'Remove')}</div>`; h = `<p>Write down people and things to pray for. When God answers, mark it, and thank Him.</p><label class="note"><b>Pray for</b><textarea id="np" rows="2" maxlength="600" placeholder="Tap here to write"></textarea></label><div class="row left">${btn('add', 'Add to my list', 'amber', 'check')}</div>${L.some(q => !q[0].a) ? `<h4>I am praying for</h4><div class="list one">${L.filter(q => !q[0].a).map(row).join('')}</div>` : ''}${L.some(q => q[0].a) ? `<h4>Answered prayers</h4><div class="list one">${L.filter(q => q[0].a).map(row).join('')}</div>` : ''}<p class="soft">This list is kept only on this device. Nobody else can see it.</p>`; }
+    const b = this.page('Prayer', `<div class="seg">${T.map(([k, t]) => `<button class="btn small white ${k === tab ? 'on' : ''}" data-k="pray:${k}">${t}</button>`).join('')}</div>${h}`, () => this.home(), { add: () => { const v = b.querySelector('#np').value.trim(); if (!v) { b.querySelector('#np').focus(); return; } save.prayers.unshift({ t: v, d: day(), a: null }); storeNow(); this.pray('mine'); }, ans: i => { const p = save.prayers[i]; p.a = p.a ? null : day(); if (p.a) sfx.win(); storeNow(); this.pray('mine'); }, del: i => { const e = b.querySelector(`[data-k="del:${i}"]`); if (e.dataset.sure) { save.prayers.splice(i, 1); storeNow(); this.pray('mine'); } else { e.dataset.sure = 1; e.textContent = 'Really? Tap again'; } } });
+  }
+  faith(i) {
+    if (i === undefined) { this.page('The heart of the faith', `<p>What do Christians believe? Take it one step at a time. Each step has verses that you can read for yourself.</p><div class="list">${FAITH.map((f, j) => `<button class="li ${save.faith[j] ? 'on' : ''}" data-k="faith:${j}"><i>${save.faith[j] ? ICON.check : `<b class="n">${j + 1}</b>`}</i><span><b>${f.h}</b></span></button>`).join('')}</div>`, () => this.home()); return; }
+    i = +i; const f = FAITH[i], C = f.c.map(id => CH.find(c => c.id === id)); save.faith[i] = 1; store();
+    this.page(f.h, `<p class="lead">${f.t}</p>${f.v.map(vc).join('')}${note('f:' + i, 'My thoughts and questions')}<h4>Walk through it in the story</h4><div class="row left">${C.map(c => btn('ch:' + c.id, c.title, 'lapis', 'play')).join('')}</div><div class="row left end2">${i ? btn('faith:' + (i - 1), 'Before', 'white', 'back') : ''}${i < FAITH.length - 1 ? btn('faith:' + (i + 1), 'Next: ' + FAITH[i + 1].h, 'amber', 'next') : btn('faith', 'You have read them all', 'amber', 'check')}</div>`, () => this.faith(), { ch: id => { const c = CH.find(c => c.id === id), s = save.ch[id]; this.ui.leave(); this.ui.cb.play(c, !s || s.done ? 0 : s.scene); }, faith: (...a) => this.faith(...a) });
+  }
+  notes() {
+    const name = id => { const [k, v] = [id[0], id.slice(2)]; return k === 'c' ? CH.find(c => c.id === v)?.title || v : k === 'f' ? FAITH[v]?.h || v : k === 'd' ? nice(v) : 'More notes'; }, ids = Object.keys(save.notes).filter(id => id !== 'x:free').sort((a, b) => (save.notes[b].d || '').localeCompare(save.notes[a].d || ''));
+    const b = this.page('My notes', `<p>Everything you write in the game is collected here. It is kept only on this device, so copy it now and then to keep it safe.</p><div class="row left">${btn('copy', 'Copy all my notes', 'lapis', 'pen')}</div>${note('x:free', 'Questions to ask at church, and anything else')}${ids.map(id => note(id, esc(name(id)))).join('')}`, () => this.home(), { copy: async () => { const t = [...ids, 'x:free'].filter(id => save.notes[id]).map(id => `${name(id)}\n${save.notes[id].t}`).concat(save.prayers.length ? ['My prayers\n' + save.prayers.map(p => `- ${p.t}${p.a ? ' (answered)' : ''}`).join('\n')] : []).join('\n\n'), e = b.querySelector('[data-k=copy]'); let ok = !!t; if (t) try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; b.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } e.textContent = !t ? 'Nothing written yet' : ok ? 'Copied. Now paste it somewhere safe' : 'Could not copy'; } });
+  }
+}

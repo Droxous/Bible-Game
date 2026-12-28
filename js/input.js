@@ -4,7 +4,7 @@ export const input = { x: 0, y: 0, turbo: false, sneak: false, lookX: 0, lookY: 
 const keys = new Set(); let sx = 0, sy = 0, hold = false, act = () => { }, live = () => false; const pads = {};
 export const onAct = f => { act = f; }; export const setLive = f => { live = f; }; export const setTurbo = v => { hold = v; };
 const MAP = { Space: 'main', KeyE: 'main', Enter: 'main',  Escape: 'pause', KeyP: 'pause' };
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (live() && /^(Space|Arrow|Enter|Tab)/.test(e.code)) e.preventDefault(); document.body.classList.add('keys'); keys.add(e.code); if (e.repeat) return; if (MAP[e.code]) act(MAP[e.code], e); else if (/^Digit\d$/.test(e.code)) act('n' + e.code[5], e); else if (/^Arrow(Left|Right)$/.test(e.code)) act(e.code.slice(5).toLowerCase(), e); });
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (live() && /^(Space|Arrow|Enter|Tab)/.test(e.code)) e.preventDefault(); document.body.classList.add('keys'); keys.add(e.code); if (e.repeat) return; if (MAP[e.code]) act(MAP[e.code], e); else if (/^Digit\d$/.test(e.code)) act('n' + e.code[5], e); else if (/^Arrow(Left|Right)$/.test(e.code)) act(e.code.slice(5).toLowerCase(), e); });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); hold = false; sx = sy = 0; });
 export function bindTouch(zone, base, knob, look) {
   let id = null, ox = 0, oy = 0; const rest = () => { id = null; sx = sy = 0; base.classList.remove('on'); base.style.transform = knob.style.transform = ''; };

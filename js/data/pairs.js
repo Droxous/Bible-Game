@@ -10,4 +10,6 @@ export const PAIRS = [
   { t: 'Bible numbers', p: [['3 days', 'Jonah in the fish'], ['7 days', 'Marching around Jericho'], ['10', 'Commandments'], ['12', 'Apostles of Jesus'], ['40 years', 'Israel in the wilderness'], ['153', 'Fish in Peter’s net']] },
   { t: 'What they did for a living', how: 'Find the person and the work.', p: [['Peter', 'Fisherman'], ['Matthew', 'Tax collector'], ['Luke', 'Doctor'], ['Lydia', 'Dealer in purple cloth'], ['Paul', 'Tentmaker'], ['Joseph of Nazareth', 'Carpenter']] },
   { t: 'Kings and queens', p: [['Saul', 'First king of Israel'], ['Solomon', 'Asked God for wisdom'], ['Esther', 'Queen in Susa'], ['Nebuchadnezzar', 'Built a golden statue'], ['Ahab', 'King in the days of Elijah'], ['Herod', 'King when Jesus was born']] },
+  { t: 'Women of the Bible', p: [['Hannah', 'Prayed for a son'], ['Ruth', 'Gathered barley'], ['Esther', 'Spoke up to the king'], ['Martha', 'Busy with many things'], ['Rahab', 'Hid the spies'], ['Mary Magdalene', 'Saw Jesus alive again']] },
+  { t: 'Stories Jesus told', p: [['The lost sheep', 'Ninety-nine wait'], ['The lost coin', 'A house is swept'], ['The lost son', 'A father runs'], ['The good Samaritan', 'Oil and wine'], ['The wise builder', 'A house on the rock'], ['The sower', 'Seed on the path']] },
 ];

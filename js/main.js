@@ -8,7 +8,7 @@ import { titleScene } from './story/title.js';
 import { bindTouch, readInput, input, onAct, setLive } from './input.js';
 import { unlockAudio, applyAudio, suspendAudio, musicTick, hush, sfx } from './audio.js';
 const url = new URLSearchParams(location.search), bar = p => { $('#load em i').style.width = p + '%'; }, sorry = t => { const s = $('#sorry'); s.textContent = t; s.classList.add('on'); };
-for (const e of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+for (const e of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(e, x => { if (x.target?.tagName !== 'TEXTAREA') x.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (!e.target.closest?.('.sheet,#panel')) e.preventDefault(); }, { passive: false }); let lastTap = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTap < 320 && !e.target.closest?.('button')) e.preventDefault(); lastTap = n; }, { passive: false });
 let R; try { R = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { sorry('This device can’t show 3D pictures. Try updating it, or use another browser.'); throw e; }
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; $('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); storeNow(); setTimeout(() => location.reload(), 400); });
