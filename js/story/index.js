@@ -14,4 +14,7 @@ import c12 from './c12.js';
 import c13 from './c13.js';
 import c14 from './c14.js';
 import c15 from './c15.js';
-export const CH = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15];
+import c16 from './c16.js';
+import c17 from './c17.js';
+import c18 from './c18.js';
+export const CH = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18];
