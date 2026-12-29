@@ -5,7 +5,7 @@ import { Stage } from './stage.js';
 import { UI } from './ui.js';
 import { CH } from './story/index.js';
 import { titleScene } from './story/title.js';
-import { bindTouch, readInput, input, onAct, setLive } from './input.js';
+import { bindTouch, readInput, input, onAct, setLive, letGo } from './input.js';
 import { unlockAudio, applyAudio, suspendAudio, musicTick, hush, sfx } from './audio.js';
 const url = new URLSearchParams(location.search), bar = p => { $('#load em i').style.width = p + '%'; }, sorry = t => { const s = $('#sorry'); s.textContent = t; s.classList.add('on'); };
 for (const e of ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(e, x => { if (x.target?.tagName !== 'TEXTAREA') x.preventDefault(); }, { passive: false });
@@ -30,9 +30,9 @@ async function boot() {
 }
 let step2 = 0, last = 0, skip = 0, slow = 0, n = 0, sum = 0;
 const step = dt => { const I = readInput(dt); S.update(dt, I); S.camera(dt, I); };
-let alone = false;
+let alone = false, busy = false;
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden || window.hold) return; const k = clamp(Math.ceil(raw / .05), 1, 5), dt = clamp(raw / k, .001, .05); musicTick(); // a very slow device takes several small steps, so the story keeps real time
+  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (document.hidden || window.hold) return; const k = clamp(Math.ceil(raw / .05), 1, 5), dt = clamp(raw / k, .001, .05); musicTick(); const b = !!(paused || ui.modal || ui.panelOn || ui.ui.dataset.scr !== 'play'); if (b && !busy) letGo(); busy = b; /* the walk always stops when a page or a story box opens */ // a very slow device takes several small steps, so the story keeps real time
   if (paused || ui.modal && !S.playing) { skip++; if (!dirty && skip % 20) return; dirty = 0; S.render(); return; }
   if (ui.modal) { S.lock = true; for (let i = 0; i < k; i++) S.update(dt, input); S.camera(dt, null); if (++skip % 2) S.render(); return; }
   for (let i = 0; i < k; i++) step(dt); if (alone !== !S.hero) document.body.classList.toggle('alone', alone = !S.hero); S.render();
