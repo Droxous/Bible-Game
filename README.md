@@ -27,12 +27,14 @@ Every chapter has questions along the way, three hidden scrolls (look for a blue
 
 - **Today:** a verse for each day, something to think about, and room for your own thoughts.
 - **The heart of the faith:** what Christians believe, in 13 short steps, each with verses and a chapter to play.
+- **Read the Bible:** 120 passages from the Berean Standard Bible, with the full stories behind every chapter. You can listen to them, and tap a verse to keep it.
+- **What does it mean?** Words such as grace, covenant and gospel, in plain English.
 - **Prayer:** how to pray, the Lord's Prayer line by line, Psalms to pray, and a private prayer list.
 - **How do you feel?** Verses for days when you are worried, sad, thankful, tired and more.
 - **Learn by heart:** 28 verses, with more and more words hidden.
 - **My notes:** everything you have written, in one place, with a button to copy it.
 
-After every chapter you see how it fits the Bible's big story, with a question to think about. Notes and prayers are kept only in the browser on that device. They are never sent anywhere, and "Start over" does not delete them.
+After every chapter you see how it fits the Bible's big story, with a question to think about. Notes and prayers are kept only in the browser on that device. They are never sent anywhere, and "Start over" does not delete them. Under Settings → **Move to another device** you can copy a code with everything in it and add it on another iPad, iPhone or computer.
 
 ## How to play
 
@@ -69,6 +71,7 @@ python3 -m http.server 8000
 
 - `js/story/` has one file per chapter. `js/data/` has the verses, riddles, pairs, daily verses and the "Grow in faith" texts.
 - `node tools/make-verses.cjs <bsb.txt>` rebuilds `js/data/verses.js` from the BSB text.
+- `node tools/make-passages.cjs <bsb.txt>` rebuilds `js/data/bible.js`, the passages listed in `js/data/reading.js`.
 - `node tools/check-speech.mjs` checks that every spoken line is word for word in the BSB.
 - `node tools/make-sw.cjs` rebuilds the list of files kept for offline play. Run it after every change, right before you commit.
 

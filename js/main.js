@@ -15,17 +15,18 @@ R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; $('#c').a
 const S = new Stage(R); let q = 1, paused = false, dirty = 1, newer = false, ui;
 const size = () => { const W = innerWidth, H = innerHeight, most = Math.sqrt((q > .8 ? 2.9e6 : 2e6) / (W * H)), pr = Math.max(.5, Math.min(devicePixelRatio || 1, 2, most) * q * (+url.get('q') || 1)); R.setPixelRatio(pr); R.setSize(W, H, false); S.cam.aspect = W / H; S.post.size(Math.round(W * pr), Math.round(H * pr)); S.fx.motes.material.uniforms.px.value = H * pr; dirty = 1; };
 const quality = () => { q = save.quality === 'low' ? .6 : 1; S.post.on = save.quality !== 'low'; S.post.samples(save.quality === 'low' ? 0 : 4); S.post.soft = save.quality !== 'low'; S.lod = save.quality === 'low' ? .6 : 1; size(); }; addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
+let trip = 0; // counts every start and every way home, so an old one can never finish on top of a new one
 async function play(ch, i) {
-  ui.screen('play'); ui.voiceIcon(); const ok = await S.open(ch, i); if (!ok) return; const c = chap(ch.id), t = S.tally;
-  if (ch.end) { const o = await ui.puzzle(ch.end, ch, 'One puzzle to finish the chapter'); if (o.ok) save.puz[ch.end + ':' + ch.id] = 1; if (!S.playing) return; }
-  c.done = 1; c.scene = 0; if (t.asked && !t.miss) c.perfect = 1; storeNow(); sfx.win(); const k = await ui.chapterEnd(ch, t); if (k === 'next') play(CH[CH.indexOf(ch) + 1], 0); else if (k === 'again') play(ch, 0); else home();
+  const my = ++trip; paused = false; ui.screen('play'); ui.voiceIcon(); let ok; try { ok = await S.open(ch, i); } catch (e) { console.error(e); if (my === trip) { ui.wipe(); ui.fade(0); ui.pause('Something went wrong here'); } return; } if (!ok || my !== trip) return; const c = chap(ch.id), t = S.tally;
+  if (ch.end) { const o = await ui.puzzle(ch.end, ch, 'One puzzle to finish the chapter'); if (o.ok) save.puz[ch.end + ':' + ch.id] = 1; if (!S.playing || my !== trip) return; }
+  c.done = 1; c.scene = 0; if (t.asked && !t.miss) c.perfect = 1; storeNow(); sfx.win(); const k = await ui.chapterEnd(ch, t); if (my !== trip) return; if (k === 'next') play(CH[CH.indexOf(ch) + 1], 0); else if (k === 'again') play(ch, 0); else home();
 }
-async function home() { hush(); S.leave(); ui.wipe(); if (newer) { location.reload(); return; } await ui.fade(1); titleScene(S); ui.screen('title'); dirty = 1; ui.fade(0); }
+async function home() { const my = ++trip; paused = false; hush(); S.leave(); ui.wipe(); if (newer) { storeNow(); location.reload(); return; } await ui.fade(1); if (my !== trip) return; titleScene(S); ui.screen('title'); dirty = 1; ui.fade(0); }
 async function boot() {
   bar(15); await Promise.all([document.fonts?.load('700 40px Fredoka'), document.fonts?.load('800 40px Alegreya')]).catch(() => { }); bar(40); await wait(20);
-  ui = S.ui = new UI({ unlock: () => { unlockAudio(); applyAudio(); }, play, press: () => S.press(), pause: v => { paused = v; dirty = 1; }, home, again: () => { const c = S.ch, i = S.si; S.round = null; ui.wipe(); play(c, i); }, closed: () => { dirty = 1; }, quality }); quality();
+  ui = S.ui = new UI({ playing: () => S.playing, unlock: () => { unlockAudio(); applyAudio(); }, play, press: () => S.press(), pause: v => { paused = v; dirty = 1; }, home, again: () => { const c = S.ch, i = S.si; if (!c) return home(); S.round = null; ui.wipe(); play(c, i); }, closed: () => { dirty = 1; }, quality }); quality();
   bindTouch($('#stick'), $('#s-base'), $('#s-knob'), $('#look')); setLive(() => ui.ui.dataset.scr === 'play' && !ui.modal);
-  onAct((k, e) => { unlockAudio(); if (ui.modal) { if (k === 'pause' && $('#sheet').classList.contains('on')) ui.back(); return; } if (ui.ui.dataset.scr === 'title') { if (k === 'main' && document.activeElement?.tagName !== 'BUTTON') ui.playNext(); return; } if (k === 'pause') ui.pause(); else if (k === 'main') { S.press(); e?.preventDefault?.(); } });
+  onAct((k, e) => { unlockAudio(); if (ui.modal) { if (k === 'pause' && $('#sheet').classList.contains('on')) ui.back(); return; } if (ui.ui.dataset.scr === 'title') { if (k === 'main' && document.activeElement?.tagName !== 'BUTTON') ui.playNext(); return; } if (k === 'pause') { if (S.playing) ui.pause(); } else if (k === 'main') { S.press(); e?.preventDefault?.(); } });
   titleScene(S); bar(75); await wait(20); S.camera(.01, null, innerWidth / innerHeight); S.render(); bar(100); ui.screen('title'); await wait(120); $('#load').classList.add('off'); Object.assign(window, { game: S, ui, CH, save, playCh: play, ready: 1 }); if (url.has('ch')) play(CH.find(c => c.id === url.get('ch')) || CH[+url.get('ch')], +url.get('s') || 0); requestAnimationFrame(frame);
 }
 let step2 = 0, last = 0, skip = 0, slow = 0, n = 0, sum = 0;

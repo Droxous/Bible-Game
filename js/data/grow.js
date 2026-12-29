@@ -87,3 +87,35 @@ export const FAITH = [
 
 // Verses to learn by heart, easiest first.
 export const HEART = ['1 John 4:19', 'Psalm 56:3', '1 Thessalonians 5:16-18', 'Psalm 23:1|The LORD is my shepherd; I shall not want.', '1 Peter 5:7', 'Psalm 119:105', 'Philippians 4:13', 'Psalm 46:1|God is our refuge and strength, an ever-present help in times of trouble.', 'Matthew 11:28', 'Romans 8:28', 'Proverbs 3:5-6', 'John 3:16', 'Joshua 1:9', 'Psalm 51:10', 'John 14:6', '1 John 1:9', 'Ephesians 2:8-9', 'Isaiah 41:10', 'Micah 6:8', 'Galatians 5:22-23', 'Romans 5:8', 'Philippians 4:6-7', 'Isaiah 40:31', '1 Corinthians 13:4-7', 'Matthew 6:9-13|Our Father in heaven, hallowed be Your name.…deliver us from the evil one.', 'Numbers 6:24-26', 'Romans 8:38-39', 'Psalm 121:1-2|I lift up my eyes to the hills. From where does my help come? My help comes from the LORD, the Maker of heaven and earth.'];
+
+// Words that you hear in church and read in the Bible, in plain English.
+export const WORDS = [
+  ['Amen', '“It is so” or “let it be so”. We say it at the end of a prayer to agree with it.', '2 Corinthians 1:20'],
+  ['Apostle', 'Someone who is sent. Jesus chose twelve apostles to be with Him and to tell others about Him.', 'Luke 6:13'],
+  ['Baptism', 'A washing with water that marks belonging to Jesus. It is a picture of dying and rising with Him.', 'Romans 6:4'],
+  ['Christ, Messiah', 'Both words mean “the anointed one”, the king whom God had promised. “Christ” is Greek and “Messiah” is Hebrew.', 'John 1:41'],
+  ['Covenant', 'A solemn promise that joins two sides together. God made covenants with Noah, Abraham and Israel, and a new covenant through Jesus.', 'Jeremiah 31:33'],
+  ['Disciple', 'A learner who follows a teacher. The disciples of Jesus learned to live as He taught.', 'John 8:31'],
+  ['Faith', 'Trusting God, and relying on what He says.', 'Hebrews 11:1'],
+  ['Forgiveness', 'The wrong is no longer held against you. God forgives, and He asks us to forgive.', 'Ephesians 1:7'],
+  ['Gospel', 'Good news: Jesus died for our sins and rose again, and God welcomes those who trust in Him.', 'Mark 1:15'],
+  ['Grace', 'God’s kindness to people who did not earn it.', 'Ephesians 2:8-9'],
+  ['Hallelujah', 'A Hebrew word that means “praise the LORD”.', 'Psalm 150:6'],
+  ['Holy', 'Set apart, pure, and not like anything else. God is holy, and He calls His people to be holy too.', '1 Peter 1:16'],
+  ['Immanuel', 'A name for Jesus that means “God with us”.', 'Matthew 1:23'],
+  ['Kingdom of God', 'Where God rules as king. It came near in Jesus, and one day everyone will see it.', 'Matthew 6:10'],
+  ['Lord’s Supper', 'Bread and cup, shared to remember the death of Jesus. Churches also call it Communion or the Eucharist.', '1 Corinthians 11:26'],
+  ['Mercy', 'God is kind to us when we deserve something else.', 'Hebrews 4:16'],
+  ['Parable', 'A short story from daily life that teaches something about God.', 'Matthew 13:34'],
+  ['Prophet', 'Someone who speaks God’s words to the people.', 'Hebrews 1:1'],
+  ['Redeem', 'To buy back or set free by paying a price.', 'Galatians 3:13'],
+  ['Repent', 'To turn around: away from sin, and back to God.', 'Acts 3:19'],
+  ['Resurrection', 'Rising from the dead, to a life that never ends. Jesus rose first.', '1 Corinthians 15:20-22'],
+  ['Righteous', 'Right with God, and living in the right way.', 'Romans 5:19'],
+  ['Sabbath', 'The day of rest that God gave to Israel each week.', 'Exodus 20:8'],
+  ['Saints', 'In the Bible this word is used for all of God’s people. Some churches also use it for special examples of faith.', 'Philippians 1:1'],
+  ['Salvation', 'Being rescued by God from sin and death.', 'Romans 1:16'],
+  ['Sin', 'Going our own way against God, in what we do, say or think, or in the good we leave undone.', 'Romans 3:23'],
+  ['The LORD', 'When LORD is in capital letters, the Hebrew text has God’s own name, often written as Yahweh.', 'Exodus 3:15|This is My name forever, and this is how I am to be remembered in every generation.'],
+  ['Worship', 'Honoring God with our words, our songs and our whole life.', 'Psalm 95:6'],
+];
